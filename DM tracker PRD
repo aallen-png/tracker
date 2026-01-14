@@ -1,0 +1,190 @@
+# **PRD: Social DM Tracker \- Chrome Extension \+ Dashboard**
+
+## **V1 Scope (Manual Trigger \- Build First)**
+
+### **User Flow**
+
+1. Organizer installs Chrome extension  
+2. While in Instagram DMs, sends outreach message  
+3. **Clicks extension icon** → form pre-populated with:  
+   * Recipient handle (scraped from page)  
+   * Message text (scraped from conversation)  
+   * Timestamp (auto)  
+   * Platform (Instagram)  
+4. Organizer confirms/adds notes → saves to database  
+5. When organizer checks back later and sees response, they click extension again → marks "Responded"  
+6. Dashboard shows all logged DMs \+ metrics
+
+### **Chrome Extension (V1)**
+
+**Context Scraping:**
+
+* Extract recipient handle from Instagram DM UI  
+* Extract last message sent by organizer  
+* Detect conversation thread ID
+
+**Quick Log Form:**
+
+* Pre-filled fields (handle, message, timestamp, platform)  
+* Dropdown: Status (Attempted | Responded | Blocked)  
+* Notes field  
+* "Save" button → POST to backend
+
+**Badge Counter:**
+
+* Shows \# of logged DMs today
+
+### **Web Dashboard (V1)**
+
+**Metrics Cards:**
+
+* Total DMs sent  
+* Response rate (%)  
+* Avg time to response  
+* Top performing message patterns (once 20+ DMs logged)
+
+**DM Log Table:** | Handle | Platform | Date | Message Preview | Status | Organizer | Actions |
+
+* Sortable/filterable  
+* Click row → full details modal (full message, notes, timestamps)  
+* Edit status button
+
+**Message Analysis Panel:**
+
+* "DMs with \[keyword\] got 60% response rate"  
+* "Response rate by time of day"  
+* Shows after 20+ logged DMs
+
+### **Data Model**
+
+```
+DM_LOG:
+- id
+- recipient_handle
+- platform (instagram | twitter | tiktok)
+- message_text
+- sent_timestamp
+- status (attempted | responded | blocked)
+- response_timestamp (nullable)
+- notes
+- organizer_user_id
+- conversation_thread_id (for future auto-updates)
+- created_at
+- updated_at
+
+USER:
+- id
+- name
+- email
+- team_id
+```
+
+### **API Endpoints**
+
+```
+POST /api/dm-logs - Create new DM log
+PATCH /api/dm-logs/:id - Update status
+GET /api/dm-logs - List all (filter by user, team, date range)
+GET /api/metrics - Dashboard aggregates
+GET /api/message-analysis - AI insights on what works
+```
+
+---
+
+## **V2 Scope (Auto-Watching \- Build Next)**
+
+### **Auto-Detection Features**
+
+**Content Script Always Running:**
+
+* Monitors Instagram DM page for DOM changes  
+* Detects when organizer sends new message → auto-logs  
+* Detects when new message appears in thread → auto-updates status to "Responded"  
+* Detects Instagram blocking UI patterns → marks "Blocked"
+
+**Background Worker:**
+
+* Periodically checks logged conversations  
+* Updates response status if new messages detected  
+* Notification when high-value prospect responds
+
+**Smart Status Detection:**
+
+* "Message not delivered" → Blocked  
+* New message from recipient → Responded  
+* Read receipts → Track engagement depth
+
+### **Technical Challenges (V2)**
+
+* Instagram's DOM structure changes frequently (needs maintenance)  
+* Rate limiting detection avoidance  
+* Privacy/ToS compliance for auto-monitoring  
+* Handling Instagram updates/redesigns
+
+---
+
+## **Technical Stack (Prototype)**
+
+### **Extension**
+
+* Manifest V3  
+* Content script for DOM scraping  
+* Popup UI for manual logging (V1)  
+* Background service worker (V2)
+
+### **Backend**
+
+* Node.js \+ Express API  
+* PostgreSQL database  
+* Simple auth (JWT or session)
+
+### **Frontend Dashboard**
+
+* React  
+* Chart.js for metrics  
+* Table with filters
+
+### **AI Analysis**
+
+* Call Anthropic API to analyze message patterns  
+* Prompt: "Given these DMs and response statuses, identify patterns..."
+
+---
+
+## **Build Order**
+
+1. **Backend API \+ Database** (1-2 days)  
+2. **Dashboard UI** (2 days)  
+3. **Chrome Extension V1** (manual trigger) (2-3 days)  
+4. **AI Message Analysis** (1 day)  
+5. **Test with real Instagram** (1 day)  
+6. **V2: Auto-watching** (3-4 days)
+
+---
+
+## **Open Technical Questions**
+
+1. **Instagram DOM selectors** \- need to reverse-engineer current IG structure  
+2. **Chrome extension permissions** \- what's needed for DM page access?  
+3. **Multi-platform** \- separate content scripts per platform or unified?  
+4. **Slim integration** \- API hooks needed? Shared auth? Database merge strategy?
+
+---
+
+## **Success Criteria (V1)**
+
+* ✅ Organizer can log IG DM in \<10 seconds  
+* ✅ Dashboard shows accurate response rate  
+* ✅ No manual CSV exports needed  
+* ✅ AI insights appear after 20+ logged DMs
+
+## **Success Criteria (V2)**
+
+* ✅ Zero manual logging \- all auto-captured  
+* ✅ Response status updates automatically  
+* ✅ Works across Instagram, Twitter, TikTok
+
+---
+
+**Ready to build with Claude Code?** Start with backend \+ dashboard, then extension V1.
+
